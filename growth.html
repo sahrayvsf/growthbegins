@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Growth — Sahraysvf</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; overflow: hidden; cursor: none; }
+    #canvas-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; }
+    #cursor {
+      position: fixed; width: 6px; height: 6px;
+      border: 1px solid rgba(255, 204, 0, 0.5);
+      border-radius: 50%; pointer-events: none;
+      transform: translate(-50%, -50%); z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="canvas-container"></div>
+
+<script>
+const sketch = (p) => {
+
+  let zoff       = 0;
+  let textXOffset = 0;
+  const PHRASE    = "Growth begins with leaving parts of your old self behind";
+  const cursorEl  = document.getElementById('cursor');
+
+  p.setup = () => {
+    const cnv = p.createCanvas(p.windowWidth, p.windowHeight);
+    cnv.parent('canvas-container');
+    p.background(0);
+    p.textFont('Cormorant Garamond');
+  };
+
+  p.draw = () => {
+    p.background(0);
+
+    drawContourLines();
+    drawMovingText();
+
+    zoff        += 0.018;
+    textXOffset += 1.8;
+
+    // Loop text
+    p.textSize(22);
+    if (textXOffset > p.width + p.textWidth(PHRASE)) {
+      textXOffset = -p.textWidth(PHRASE);
+    }
+
+    cursorEl.style.left = p.mouseX + 'px';
+    cursorEl.style.top  = p.mouseY + 'px';
+  };
+
+  function drawContourLines() {
+    const noiseMax = 5;
+    const step     = 0.008;
+    const spacing  = p.height / 55; // fill whole screen regardless of size
+
+    for (let y = 0; y < p.height; y += spacing) {
+      p.beginShape();
+      p.noFill();
+
+      for (let x = 0; x <= p.width; x += 8) {
+        const noiseVal = p.noise(x * step, y * step * 0.5, zoff) * noiseMax;
+        const yoff     = p.map(noiseVal, 0, noiseMax, -45, 45);
+
+        // Lines near the center get slightly brighter
+        const distFromMid = Math.abs(y - p.height / 2) / (p.height / 2);
+        const brightness  = p.map(distFromMid, 0, 1, 255, 160);
+
+        p.stroke(brightness);
+        p.strokeWeight(0.7);
+        p.vertex(x, y + yoff);
+      }
+      p.endShape();
+    }
+  }
+
+  function drawMovingText() {
+    const textY = p.height / 2 + Math.sin(zoff * 1.2) * 18;
+
+    p.textFont('Cormorant Garamond');
+    p.textStyle(p.ITALIC);
+    p.textSize(22);
+    p.noStroke();
+    p.fill(255, 204, 0);
+    p.textAlign(p.LEFT, p.CENTER);
+
+    // Main scrolling text
+    p.text(PHRASE, textXOffset, textY);
+
+    // Second copy seamlessly following behind for continuous loop
+    const tw = p.textWidth(PHRASE);
+    p.text(PHRASE, textXOffset - tw - 80, textY);
+    p.text(PHRASE, textXOffset + tw + 80, textY);
+
+    // Author — fades in gently below
+    p.textSize(12);
+    p.textStyle(p.ITALIC);
+    p.fill(255, 204, 0, 120);
+    p.textAlign(p.RIGHT, p.BOTTOM);
+    p.text('— Sahraysvf', p.width - 30, p.height - 28);
+  }
+
+  p.windowResized = () => {
+    p.resizeCanvas(p.windowWidth, p.windowHeight);
+  };
+};
+
+new p5(sketch);
+</script>
+</body>
+</html>
